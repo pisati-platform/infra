@@ -119,8 +119,9 @@ every key the module declares is required, so a misspelt one fails the
 plan too, as missing. An extra key there is what goes unseen: conversion
 drops it without a word. The `pisati-platform-infra` and
 `pisati-platform-renovate` Apps are installed on all repositories, so a new
-one needs nothing by hand. A repo that runs Renovate names its kill switch, e.g. `CI_AUTOMERGE`. A repo whose releases
-its own workflow makes sets `tag_creator_app_ids`, as `ci` does.
+one needs nothing by hand. A repo that runs Renovate names its kill
+switch, e.g. `CI_AUTOMERGE`. A repo whose releases its own workflow makes
+sets `tag_creator_app_ids`, as `ci` does.
 
 A repository that already exists, transferred in or made by hand, needs
 `import` blocks in a root `imports.tf` as well, for the repository and for
