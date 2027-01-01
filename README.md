@@ -78,7 +78,6 @@ that in the repo's settings, and the drift run stays red until they do.
 | `drift` | daily, or by hand | red if a plan of main is not empty or a check fails |
 | `renovate` | every 6 hours, on merges, on CI or the plan finishing | updates, through pisati-platform/ci's `renovate.yml`; a PR whose plan would change the org waits for a person once `plan-empty` is red, or, if Renovate had already queued it, once `plan` fails in the merge queue |
 | `stall` | daily, or by hand | red when updates stop flowing: a Renovate PR stuck or left open, or Renovate silent, through pisati-platform/ci's `stall.yml` |
-
 | `codeql` | on merges, and weekly | CodeQL over the Go code and the workflows, through pisati-platform/ci's `codeql.yml`; findings are code scanning alerts |
 | `scorecard` | on merges, and weekly | OpenSSF Scorecard, published at scorecard.dev |
 
@@ -132,6 +131,17 @@ An entry with `dhi = true` builds on Docker Hardened Images (`dhi.io`):
 infra writes its repo the secret `DHI_TOKEN` and the variable
 `DHI_USERNAME`, which the repo's workflows pass to ci. The plan fails if
 either is missing from infra's environments.
+
+## Accepted gap
+
+**Renovate's key could lead to the org-admin key.** The Renovate App may
+change workflow files in every repository, this one among them, as it has
+to move the pins in them. Whoever held its key could push a branch here
+whose workflow reads the `plan` environment, which gives its secrets to any
+branch, since a pull request's plan needs them. A read-only App for `plan`
+is no way out: GitHub shows a ruleset's bypass list only to an App that may
+change it, so every plan would show a difference. The `apply` and
+`renovate` environments give their secrets to `main` alone.
 
 ## Stopping Renovate's merges
 
