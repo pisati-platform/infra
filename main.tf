@@ -50,6 +50,15 @@ locals {
       tag_creator_app_ids = [local.renovate_app_id]
       immutable_releases  = true
     }
+    pisati = {
+      name                = "pisati"
+      description         = "Pisati: a secure, minimalist, federated blogging platform"
+      renovate            = { automerge_variable = "PISATI_AUTOMERGE" }
+      dhi                 = true
+      merge_method        = "MERGE"
+      tag_creator_app_ids = [local.renovate_app_id]
+      immutable_releases  = true
+    }
   }
 
   # Repos whose published releases can never change. Provider 6.13.0 has
