@@ -50,15 +50,6 @@ locals {
       tag_creator_app_ids = [local.renovate_app_id]
       immutable_releases  = true
     }
-    # A short-lived copy, gone once Pisati itself has moved.
-    rehearsal = {
-      name                = "rehearsal"
-      description         = "A short-lived copy of Pisati, used to prove a move. It will be deleted."
-      renovate            = { automerge_variable = "REHEARSAL_AUTOMERGE" }
-      dhi                 = true
-      merge_method        = "MERGE"
-      tag_creator_app_ids = [local.renovate_app_id]
-    }
   }
 
   # Repos whose published releases can never change. Provider 6.13.0 has
