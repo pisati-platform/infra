@@ -194,7 +194,7 @@ jobs:
     name: merge-queue
     needs: [plan]
     if: always() && github.event_name == 'merge_group' && needs.plan.result == 'failure'
-    uses: pisati-platform/ci/.github/workflows/merge-queue.yml@09eb20876628c6992f7bf1e9782ff2376133b045
+    uses: pisati-platform/ci/.github/workflows/merge-queue.yml@09eb20876628c6992f7bf1e9782ff2376133b045 # v1.0.0
     permissions:
       statuses: write # set the failing status on the pull request's head commit
       pull-requests: read # read that commit from the pull request number

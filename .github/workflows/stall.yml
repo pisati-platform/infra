@@ -26,7 +26,7 @@ concurrency:
 jobs:
   stall:
     name: stall
-    uses: pisati-platform/ci/.github/workflows/stall.yml@09eb20876628c6992f7bf1e9782ff2376133b045
+    uses: pisati-platform/ci/.github/workflows/stall.yml@09eb20876628c6992f7bf1e9782ff2376133b045 # v1.0.0
     with:
       # No flaky: the daily drift check can fail one day and pass the next on
       # an unchanged main, which flaky would report as a flaky job.
