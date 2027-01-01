@@ -43,7 +43,7 @@ permissions: {}
 jobs:
   renovate:
     name: renovate
-    uses: pisati-platform/ci/.github/workflows/renovate.yml@09eb20876628c6992f7bf1e9782ff2376133b045
+    uses: pisati-platform/ci/.github/workflows/renovate.yml@09eb20876628c6992f7bf1e9782ff2376133b045 # v1.0.0
     with:
       automerge: ${{ vars.INFRA_AUTOMERGE == 'enabled' }}
     # The App's key lives in this repository's `renovate` environment, and a
