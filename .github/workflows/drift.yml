@@ -1,0 +1,124 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-FileCopyrightText: 2026 Aryan Ameri <github@aryan.ameri.coffee>
+
+# Red when a plan of main is not empty, or when a check in modules/checks,
+# which reads back what a plan cannot compare, does not pass.
+name: drift
+
+on:
+  schedule:
+    - cron: '43 19 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+# The mise every jdx/mise-action step below installs, which would otherwise
+# be the newest release at least a day old when the step runs. Renovate
+# moves it.
+env:
+  # renovate: datasource=github-releases depName=jdx/mise
+  MISE_VERSION: 2026.12.23
+
+jobs:
+  drift:
+    name: drift
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    # For the environment's secrets, not a deployment: a daily run would
+    # bury the applies in the deployment history. Its branch policy still
+    # holds without one.
+    environment:
+      name: apply
+      deployment: false
+    concurrency:
+      group: tofu
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read # checkout
+    # Credentials are passed to each step that needs them, never set for
+    # the whole job, so the toolchain install and the token action see none.
+    env:
+      TF_IN_AUTOMATION: 'true'
+      # mise exec, as a just recipe's shell, installs every tool in
+      # mise.toml that the mise step below leaves out. Off, so nothing
+      # installs beyond it.
+      MISE_AUTO_INSTALL: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Only what this job runs: every other tool in mise.toml would be one
+      # more download executing next to the admin token.
+      - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
+        id: mise
+        continue-on-error: true
+        with:
+          version: ${{ env.MISE_VERSION }}
+          install_args: aqua:opentofu/opentofu core:go
+      # mise trusts a 404 from mise-versions.jdx.dev, which can lag a new
+      # release, and asks GitHub directly only with that off. The first try keeps
+      # the mirror, which spares GitHub's API limit.
+      - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
+        if: steps.mise.outcome == 'failure'
+        env:
+          MISE_USE_VERSIONS_HOST: "false"
+        with:
+          version: ${{ env.MISE_VERSION }}
+          install_args: aqua:opentofu/opentofu core:go
+
+      # From this commit, before the App token exists, and with no
+      # credentials in its environment.
+      - name: Build infra-checks
+        run: go build -o .bin/ ./cmd/infra-checks
+
+      - id: token
+        # Org-wide with the App's full permissions, which is what managing the
+        # org takes; .github/zizmor.yml says why zizmor's github-app audit is
+        # set aside here.
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.INFRA_APP_CLIENT_ID }}
+          private-key: ${{ secrets.INFRA_APP_PRIVATE_KEY }}
+          owner: pisati-platform
+
+      - name: Refuse an empty token
+        env:
+          GITHUB_TOKEN: ${{ steps.token.outputs.token }}
+        run: ': "${GITHUB_TOKEN:?the App token is empty}"'
+
+      - name: Initialise
+        env:
+          AWS_ACCESS_KEY_ID: ${{ vars.B2_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+          TF_VAR_state_passphrase: ${{ secrets.STATE_PASSPHRASE }}
+        run: tofu init -input=false -lockfile=readonly
+
+      - name: Plan
+        env:
+          AWS_ACCESS_KEY_ID: ${{ vars.B2_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+          TF_VAR_state_passphrase: ${{ secrets.STATE_PASSPHRASE }}
+          TF_VAR_renovate_app_client_id: ${{ vars.RENOVATE_APP_CLIENT_ID }}
+          TF_VAR_renovate_app_private_key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+          TF_VAR_dhi_token: ${{ secrets.DHI_TOKEN }}
+          TF_VAR_dhi_username: ${{ vars.DHI_USERNAME }}
+          GITHUB_TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          code=0
+          tofu plan -input=false -detailed-exitcode -out=tfplan || code=$?
+          if [ "${code}" -eq 2 ]; then
+            tofu show -no-color tfplan
+            echo 'drift: the live org differs from main' >&2
+          fi
+          exit "${code}"
+
+      # A failed check is only a warning in a plan. The JSON plan holds
+      # sensitive values in full, so infra-checks decodes nothing of it but
+      # each check's address and status, and prints only addresses.
+      - name: Fail on any failed check
+        shell: bash
+        env:
+          TF_VAR_state_passphrase: ${{ secrets.STATE_PASSPHRASE }}
+        run: tofu show -json tfplan | .bin/infra-checks

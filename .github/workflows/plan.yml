@@ -1,0 +1,200 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-FileCopyrightText: 2026 Aryan Ameri <github@aryan.ameri.coffee>
+
+# What a pull request would change, against live state. It runs again in
+# the merge queue, on the queue's merged tree, so the plan that counts is
+# the one for what will land on main.
+name: plan
+
+on:
+  pull_request:
+  merge_group:
+
+permissions: {}
+
+# The mise every jdx/mise-action step below installs, which would otherwise
+# be the newest release at least a day old when the step runs. Renovate
+# moves it.
+env:
+  # renovate: datasource=github-releases depName=jdx/mise
+  MISE_VERSION: 2026.12.23
+
+# A newer push to a PR supersedes its older plan. The plan job also
+# queues on the repo-wide tofu group below.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    name: plan
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    # For the environment's secrets, not a deployment: every push to a PR
+    # would otherwise add one to the deployment history.
+    environment:
+      name: plan
+      deployment: false
+    # B2 has no state locking, so every tofu run in this repo queues on one
+    # group, and a waiting run never cancels another.
+    concurrency:
+      group: tofu
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read # checkout
+    outputs:
+      changes: ${{ steps.plan.outputs.changes }}
+    # Credentials are passed to each step that needs them, never set for
+    # the whole job, so the toolchain install and the token action see none.
+    env:
+      TF_IN_AUTOMATION: 'true'
+      # mise exec, as a just recipe's shell, installs every tool in
+      # mise.toml that the mise step below leaves out. Off, so nothing
+      # installs beyond it.
+      MISE_AUTO_INSTALL: "false"
+    steps:
+      # A fork's PR gets no secrets and must never run with the org-admin
+      # key. It fails here rather than skipping the job: a skipped job reports
+      # success, even as a required check, as if a plan had run. A queue ref
+      # is always this repository's, so only a pull request is checked.
+      - name: Refuse a fork's pull request
+        if: github.event_name == 'pull_request'
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          THIS_REPO: ${{ github.repository }}
+        run: |
+          if [ "${HEAD_REPO}" != "${THIS_REPO}" ]; then
+            echo "no plan for a fork's pull request; a maintainer re-opens it from a branch here" >&2
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Only what this job runs: every other tool in mise.toml would be one
+      # more download executing next to the admin token.
+      - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
+        id: mise
+        continue-on-error: true
+        with:
+          version: ${{ env.MISE_VERSION }}
+          install_args: aqua:opentofu/opentofu
+      # mise trusts a 404 from mise-versions.jdx.dev, which can lag a new
+      # release, and asks GitHub directly only with that off. The first try keeps
+      # the mirror, which spares GitHub's API limit.
+      - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
+        if: steps.mise.outcome == 'failure'
+        env:
+          MISE_USE_VERSIONS_HOST: "false"
+        with:
+          version: ${{ env.MISE_VERSION }}
+          install_args: aqua:opentofu/opentofu
+
+      - id: token
+        # Org-wide with the App's full permissions, which is what managing the
+        # org takes; .github/zizmor.yml says why zizmor's github-app audit is
+        # set aside here.
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.INFRA_APP_CLIENT_ID }}
+          private-key: ${{ secrets.INFRA_APP_PRIVATE_KEY }}
+          owner: pisati-platform
+
+      # With no token the provider falls back to gh's, or to anonymous
+      # access, without an error (integrations/terraform-provider-github#3562).
+      - name: Refuse an empty token
+        env:
+          GITHUB_TOKEN: ${{ steps.token.outputs.token }}
+        run: ': "${GITHUB_TOKEN:?the App token is empty}"'
+
+      - name: Initialise
+        env:
+          AWS_ACCESS_KEY_ID: ${{ vars.B2_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+          TF_VAR_state_passphrase: ${{ secrets.STATE_PASSPHRASE }}
+        run: tofu init -input=false -lockfile=readonly
+
+      - id: plan
+        name: Plan
+        env:
+          AWS_ACCESS_KEY_ID: ${{ vars.B2_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+          TF_VAR_state_passphrase: ${{ secrets.STATE_PASSPHRASE }}
+          TF_VAR_renovate_app_client_id: ${{ vars.RENOVATE_APP_CLIENT_ID }}
+          TF_VAR_renovate_app_private_key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+          TF_VAR_dhi_token: ${{ secrets.DHI_TOKEN }}
+          TF_VAR_dhi_username: ${{ vars.DHI_USERNAME }}
+          GITHUB_TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          code=0
+          tofu plan -input=false -detailed-exitcode -out=tfplan || code=$?
+          case "${code}" in
+            0) echo 'changes=false' >> "${GITHUB_OUTPUT}" ;;
+            2) echo 'changes=true' >> "${GITHUB_OUTPUT}" ;;
+            *) exit "${code}" ;;
+          esac
+
+      # The human-readable plan hides sensitive values; the JSON form would
+      # not, and this repository is public.
+      - name: Summarise
+        env:
+          TF_VAR_state_passphrase: ${{ secrets.STATE_PASSPHRASE }}
+        run: |
+          {
+            echo '<details><summary>Plan</summary>'
+            echo
+            echo '```'
+            tofu show -no-color tfplan
+            echo '```'
+            echo '</details>'
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      # A plan that was empty on Renovate's PR can change the org by the time
+      # the PR is in the queue. The queue waits for required checks only, so
+      # the gate is a step of this job there. A queue run's actor is whoever
+      # queued the PR, and stays so on a re-run: a person who has read the
+      # plan can still queue Renovate's PR and merge it. zizmor warns that a
+      # bot's name as the actor can be faked: here it only adds a check.
+      - name: Fail when Renovate queued a plan that would change the org
+        if: github.event_name == 'merge_group' && github.actor == 'pisati-platform-renovate[bot]' # zizmor: ignore[bot-conditions] justified in the comment above
+        env:
+          CHANGES: ${{ steps.plan.outputs.changes }}
+        run: |
+          if [ "${CHANGES}" != false ]; then
+            echo 'the plan changes the org; this PR waits for a person' >&2
+            exit 1
+          fi
+
+  # Red when Renovate's PR would change the org, and the PR then waits for
+  # a person. Not a required check: red stops Renovate, and a person can
+  # still read the plan and merge. It runs on the PR only; in the merge
+  # queue, the plan job's last step does the same.
+  plan-empty:
+    name: plan-empty
+    needs: [plan]
+    if: startsWith(github.head_ref, 'renovate/')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail when the plan would change the org
+        env:
+          CHANGES: ${{ needs.plan.outputs.changes }}
+        run: |
+          if [ "${CHANGES}" != false ]; then
+            echo 'the plan changes the org; this PR waits for a person' >&2
+            exit 1
+          fi
+
+  # A pull request whose plan fails in the merge queue gets a failing commit
+  # status, so Renovate does not queue it again unchanged.
+  merge-queue:
+    name: merge-queue
+    needs: [plan]
+    if: always() && github.event_name == 'merge_group' && needs.plan.result == 'failure'
+    uses: pisati-platform/ci/.github/workflows/merge-queue.yml@09eb20876628c6992f7bf1e9782ff2376133b045
+    permissions:
+      statuses: write # set the failing status on the pull request's head commit
+      pull-requests: read # read that commit from the pull request number

@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-FileCopyrightText: 2026 Aryan Ameri <github@aryan.ameri.coffee>
+
+# pisati-platform/ci, checked out by `just setup` at the commit the workflows pin
+.ci/
+.terraform/
+*.tfplan
+tfplan
+*.tfstate
+*.tfstate.*
+crash.log
+# What the workflows build with go build -o .bin/
+.bin/
+
+# A decrypted copy under secrets/ must never be committed
+/secrets/*
+!/secrets/*.sops.yaml
+!/secrets/*.sops.yaml.license

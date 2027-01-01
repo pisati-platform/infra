@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-FileCopyrightText: 2026 Aryan Ameri <github@aryan.ameri.coffee>
+
+# Every gate, with no secrets, through pisati-platform/ci's lint.yml: just setup,
+# then just lint, which inits tofu with -backend=false.
+name: ci
+
+# A push to main is not re-checked here: apply.yml plans afresh on it.
+on:
+  pull_request:
+  merge_group:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    name: lint
+    uses: pisati-platform/ci/.github/workflows/lint.yml@09eb20876628c6992f7bf1e9782ff2376133b045
+    permissions:
+      contents: read # checkout
+
+  # The one check the ruleset requires beside plan, so adding a job never
+  # means editing the ruleset. A skipped required check counts as passing,
+  # so this runs always and treats skipped and cancelled as failure.
+  required:
+    name: required
+    needs: [lint]
+    if: always()
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail unless every needed job succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in ${RESULTS}; do
+            if [ "${result}" != success ]; then
+              echo "a required job ended ${result}" >&2
+              exit 1
+            fi
+          done
+
+  # A pull request that fails in the merge queue gets a failing commit
+  # status, so Renovate does not queue it again unchanged.
+  merge-queue:
+    name: merge-queue
+    needs: [required]
+    if: always() && github.event_name == 'merge_group' && needs.required.result == 'failure'
+    uses: pisati-platform/ci/.github/workflows/merge-queue.yml@09eb20876628c6992f7bf1e9782ff2376133b045
+    permissions:
+      statuses: write # set the failing status on the pull request's head commit
+      pull-requests: read # read that commit from the pull request number
