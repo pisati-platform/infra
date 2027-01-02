@@ -40,10 +40,10 @@ run "defaults_are_the_baseline" {
   }
   assert {
     condition = alltrue([
-      github_repository.this.squash_merge_commit_title == "COMMIT_OR_PR_TITLE",
+      github_repository.this.squash_merge_commit_title == "PR_TITLE",
       github_repository.this.squash_merge_commit_message == "COMMIT_MESSAGES",
     ])
-    error_message = "A one-commit squash must keep that commit's subject, body and trailers."
+    error_message = "The squashed commit's first line is the pull request's title, and its body keeps the commits' trailers."
   }
   assert {
     condition = alltrue([

@@ -53,8 +53,9 @@ two tag rulesets, both over every tag:
 All four repositories name `pisati-platform-renovate` (App ID 6490561) as
 their tag creator: a repository's releases are tagged by that App, from its
 main-only `renovate` environment. `ci`'s release job does so for main, at
-most once a day. A squash merge's
-message starts as the messages of the commits it squashes
+most once a day. The first line of a squashed commit is the pull request's
+title (`squash_merge_commit_title = "PR_TITLE"`). Its body starts as the
+messages of the commits it squashes
 (`squash_merge_commit_message = "COMMIT_MESSAGES"`), so a
 `Breaking-change:` trailer on any of them reaches main, where that
 release job reads it.

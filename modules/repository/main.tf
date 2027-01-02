@@ -17,13 +17,14 @@ resource "github_repository" "this" {
   has_wiki        = false
   has_projects    = false
 
-  # Rebase merges are unsigned, and main requires signatures. A one-commit
-  # squash keeps that commit's subject, body and trailers.
+  # Rebase merges are unsigned, and main requires signatures. A squashed
+  # commit's first line is the pull request's title, and its body keeps the
+  # commits' trailers.
   allow_merge_commit          = true
   allow_squash_merge          = true
   allow_rebase_merge          = false
   allow_auto_merge            = false
-  squash_merge_commit_title   = "COMMIT_OR_PR_TITLE"
+  squash_merge_commit_title   = "PR_TITLE"
   squash_merge_commit_message = "COMMIT_MESSAGES"
 
   delete_branch_on_merge = true
