@@ -17,7 +17,7 @@ permissions: {}
 jobs:
   queue:
     name: queue
-    uses: pisati-platform/ci/.github/workflows/release-queue.yml@3809cf11fb55eaf624fa178d38582ae6c4069b44 # v1.4.0
+    uses: pisati-platform/ci/.github/workflows/release-queue.yml@9e7b746a4eef91f4befafeb3cbfbb8a7561ffa0c # v2.0.0
     with:
       automerge: ${{ vars.INFRA_AUTOMERGE == 'enabled' }}
     secrets:
