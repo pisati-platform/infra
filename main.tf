@@ -18,13 +18,17 @@ locals {
   # names: not its client ID, nor an installation ID.
   renovate_app_id = 6490561
 
+  # The check each repository's pr-title.yml reports: the calling job's name
+  # and the called one's.
+  title_check = "pr-title / title"
+
   # Keyed by a stable slug, with the name separate, so renaming a repo is
   # an in-place update rather than a new resource.
   repositories = {
     infra = {
       name            = "infra"
       description     = "The pisati-platform organisation as OpenTofu"
-      required_checks = ["required", "plan"]
+      required_checks = ["required", "plan", local.title_check]
       renovate        = { automerge_variable = "INFRA_AUTOMERGE" }
       # Their secrets are set by hand: OpenTofu would need its own key as
       # an input to manage the credentials it runs with.
@@ -46,9 +50,10 @@ locals {
       immutable_releases  = true
     }
     ci = {
-      name        = "ci"
-      description = "Shared CI of the pisati-platform organisation"
-      renovate    = { automerge_variable = "CI_AUTOMERGE" }
+      name            = "ci"
+      description     = "Shared CI of the pisati-platform organisation"
+      required_checks = ["required", local.title_check]
+      renovate        = { automerge_variable = "CI_AUTOMERGE" }
       # main is released as vX.Y.Z at most once a day by the Renovate App,
       # from the main-only renovate environment, and callers pin those.
       tag_creator_app_ids = [local.renovate_app_id]

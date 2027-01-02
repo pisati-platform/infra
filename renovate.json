@@ -17,11 +17,6 @@
       "description": "The OpenTofu binary in mise.toml and required_version move together: either one alone leaves CI running a version the other refuses.",
       "matchPackageNames": ["opentofu/opentofu", "aqua:opentofu/opentofu"],
       "groupName": "opentofu"
-    },
-    {
-      "description": "Subject prefix for the OpenTofu configuration: the provider and required_version.",
-      "matchManagers": ["terraform"],
-      "commitMessagePrefix": "tofu:"
     }
   ]
 }

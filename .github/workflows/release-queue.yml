@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-FileCopyrightText: 2026 Aryan Ameri <github@aryan.ameri.coffee>
+
+# The daily release, through pisati-platform/ci's release-queue.yml: puts
+# the release pull request in the merge queue when its checks are green. It
+# does so only while the repository variable INFRA_AUTOMERGE is `enabled`.
+name: release-queue
+
+on:
+  schedule:
+    - cron: '37 11 * * *'
+  # Releases at once what would wait for the daily run.
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  queue:
+    name: queue
+    uses: pisati-platform/ci/.github/workflows/release-queue.yml@3809cf11fb55eaf624fa178d38582ae6c4069b44 # v1.4.0
+    with:
+      automerge: ${{ vars.INFRA_AUTOMERGE == 'enabled' }}
+    secrets:
+      RENOVATE_APP_PRIVATE_KEY: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+    # release-queue.yml works through the App's token.
+    permissions: {}

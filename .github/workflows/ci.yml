@@ -19,7 +19,7 @@ concurrency:
 jobs:
   lint:
     name: lint
-    uses: pisati-platform/ci/.github/workflows/lint.yml@07599c412c51af3be172f25fc2345d2c53c15b1c # v1.3.0
+    uses: pisati-platform/ci/.github/workflows/lint.yml@3809cf11fb55eaf624fa178d38582ae6c4069b44 # v1.4.0
     permissions:
       contents: read # checkout
 
@@ -51,7 +51,7 @@ jobs:
     name: merge-queue
     needs: [required]
     if: always() && github.event_name == 'merge_group' && needs.required.result == 'failure'
-    uses: pisati-platform/ci/.github/workflows/merge-queue.yml@07599c412c51af3be172f25fc2345d2c53c15b1c # v1.3.0
+    uses: pisati-platform/ci/.github/workflows/merge-queue.yml@3809cf11fb55eaf624fa178d38582ae6c4069b44 # v1.4.0
     permissions:
       statuses: write # set the failing status on the pull request's head commit
       pull-requests: read # read that commit from the pull request number

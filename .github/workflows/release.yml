@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-FileCopyrightText: 2026 Aryan Ameri <github@aryan.ameri.coffee>
+
+# Releases this repository, through pisati-platform/ci's release-please.yml.
+# Every push to main brings the release pull request up to date, and the
+# push that merges it makes the tag and the GitHub Release.
+name: release
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  release-please:
+    name: release-please
+    uses: pisati-platform/ci/.github/workflows/release-please.yml@3809cf11fb55eaf624fa178d38582ae6c4069b44 # v1.4.0
+    # The App's key lives in this repository's `renovate` environment, and a
+    # called workflow sees an environment secret only when its caller passes
+    # it by name.
+    secrets:
+      RENOVATE_APP_PRIVATE_KEY: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+    permissions:
+      contents: read

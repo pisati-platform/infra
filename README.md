@@ -51,14 +51,19 @@ two tag rulesets, both over every tag:
   bypass it, whatever `tag_creator_app_ids` holds.
 
 All four repositories name `pisati-platform-renovate` (App ID 6490561) as
-their tag creator: a repository's releases are tagged by that App, from its
-main-only `renovate` environment. `ci`'s release job does so for main, at
-most once a day. The first line of a squashed commit is the pull request's
-title (`squash_merge_commit_title = "PR_TITLE"`). Its body starts as the
-messages of the commits it squashes
-(`squash_merge_commit_message = "COMMIT_MESSAGES"`), so a
-`Breaking-change:` trailer on any of them reaches main, where that
-release job reads it.
+their tag creator. Each is released by
+[release-please](https://github.com/googleapis/release-please), which acts
+as that App, from the repository's main-only `renovate` environment. It
+keeps one release pull request open, a daily job merges that pull request
+when it is green, and then release-please makes the tag and the GitHub
+Release ([ci's README](https://github.com/pisati-platform/ci#releases)
+describes it in full). The next version follows from the commits on main,
+whose messages follow
+[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/). The
+first line of a squashed commit is the pull request's title
+(`squash_merge_commit_title = "PR_TITLE"`), which the check
+`pr-title / title` reads, and its body is the messages of the commits it
+squashes (`squash_merge_commit_message = "COMMIT_MESSAGES"`).
 
 `immutable_releases = true` turns on GitHub's immutable releases for a
 repo: once a release is published, its tag and assets cannot change.
@@ -80,11 +85,15 @@ that in the repo's settings, and the drift run stays red until they do.
 | `drift` | daily, or by hand | red if a plan of main is not empty or a check fails |
 | `renovate` | every 6 hours, on merges, on CI or the plan finishing | updates, through pisati-platform/ci's `renovate.yml`; a PR whose plan would change the org waits for a person once `plan-empty` is red, or, if Renovate had already queued it, once `plan` fails in the merge queue |
 | `stall` | daily, or by hand | red when updates stop flowing: a Renovate PR stuck or left open, or Renovate silent, through pisati-platform/ci's `stall.yml` |
+| `pr-title` | every PR, and in the merge queue | red when the PR's title is no Conventional Commits subject, through pisati-platform/ci's `pr-title.yml` |
+| `release` | on merges | keeps the release PR up to date, and makes the tag and the release once it has merged, through pisati-platform/ci's `release-please.yml` |
+| `release-queue` | daily, or by hand | merges the release PR when it is green, through pisati-platform/ci's `release-queue.yml` |
 | `codeql` | on merges, and weekly | CodeQL over the Go code and the workflows, through pisati-platform/ci's `codeql.yml`; findings are code scanning alerts |
 | `scorecard` | on merges, and weekly | OpenSSF Scorecard, published at scorecard.dev |
 
-`ci`, `codeql`, `renovate` and `stall` call pisati-platform/ci's shared workflows, all at
-one pinned release, and Renovate moves that pin in one pull request.
+Every workflow but `plan`, `apply`, `drift` and `scorecard` calls
+pisati-platform/ci's shared workflows, all at one pinned release, and
+Renovate moves that pin in one pull request.
 `plan`, `apply` and `drift` stay here: they hold the org-admin token.
 
 State lives in a private Backblaze B2 bucket, encrypted by OpenTofu
