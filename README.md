@@ -122,6 +122,15 @@ one needs nothing by hand. A repo that runs Renovate names its kill
 switch, e.g. `CI_AUTOMERGE`. A repo whose releases its own workflow makes
 sets `tag_creator_app_ids`, as `ci` does.
 
+The apply creates the kill switch with the value `enabled`, so Renovate
+merges its pull requests from its first run. For a repository that must
+wait, set the variable to `paused` after the apply and before Renovate's
+first run:
+
+    gh variable set NAME_AUTOMERGE --body paused -R pisati-platform/REPO
+
+A later apply leaves the value as it is.
+
 A repository that already exists, transferred in or made by hand, needs
 `import` blocks in a root `imports.tf` as well, for the repository and for
 each environment, variable and secret it already has that the entry makes.
