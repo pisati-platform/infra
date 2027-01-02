@@ -15,11 +15,11 @@ daily drift run red.
   defaults, the maintainers team.
 - `modules/repository`: one repository's baseline: public; merge commits
   and squash only; on the default branch, signed commits, a PR, passing
-  checks and a merge queue that tests each PR on top of main and merges it
-  with the entry's `merge_method`, `SQUASH` unless it says `MERGE`; tags guarded by two rulesets (below);
-  Renovate's environment and kill switch; and, for entries with
-  `dhi = true`, the DHI login (secret `DHI_TOKEN`, variable
-  `DHI_USERNAME`).
+  checks and a merge queue that tests each PR on top of main and squashes
+  it into one commit, unless the entry's `merge_method` says `MERGE`, which
+  none does; tags guarded by two rulesets (below); Renovate's environment
+  and kill switch; and, for entries with `dhi = true`, the DHI login
+  (secret `DHI_TOKEN`, variable `DHI_USERNAME`).
 - `main.tf`: every repository, as one entry in `local.repositories`.
 - `modules/entries`: those entries as written. It fails the plan on an
   entry's own key that nothing reads, which conversion to the repository
