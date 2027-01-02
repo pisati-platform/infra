@@ -4,8 +4,10 @@
 # Third-party actions any pisati-platform workflow may use, one owner/repo@* per
 # line. GitHub's own (actions/*, github/*) are allowed separately, and the
 # org requires every action to be pinned to a full SHA.
+amannn/action-semantic-pull-request@*
 docker/login-action@*
 docker/setup-buildx-action@*
+googleapis/release-please-action@*
 jdx/mise-action@*
 ossf/scorecard-action@*
 renovatebot/github-action@*
