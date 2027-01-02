@@ -41,8 +41,9 @@ locals {
       immutable_releases  = true
     }
     github = {
-      name        = ".github"
-      description = "pisati-platform's profile and community health defaults"
+      name            = ".github"
+      description     = "pisati-platform's profile and community health defaults"
+      required_checks = ["required", local.title_check]
       # GitHub reserves variable names starting with GITHUB_.
       renovate = { automerge_variable = "DOTGITHUB_AUTOMERGE" }
       # Its releases are tagged by the Renovate App, from the renovate environment.
@@ -62,9 +63,9 @@ locals {
     pisati = {
       name                = "pisati"
       description         = "Pisati: a secure, minimalist, federated blogging platform"
+      required_checks     = ["required", local.title_check]
       renovate            = { automerge_variable = "PISATI_AUTOMERGE" }
       dhi                 = true
-      merge_method        = "MERGE"
       tag_creator_app_ids = [local.renovate_app_id]
       immutable_releases  = true
     }
