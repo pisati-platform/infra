@@ -32,14 +32,18 @@ locals {
         plan  = { main_only = false }
         apply = { main_only = true }
       }
-      immutable_releases = true
+      # Its releases are tagged by the Renovate App, from the renovate environment.
+      tag_creator_app_ids = [local.renovate_app_id]
+      immutable_releases  = true
     }
     github = {
       name        = ".github"
       description = "pisati-platform's profile and community health defaults"
       # GitHub reserves variable names starting with GITHUB_.
-      renovate           = { automerge_variable = "DOTGITHUB_AUTOMERGE" }
-      immutable_releases = true
+      renovate = { automerge_variable = "DOTGITHUB_AUTOMERGE" }
+      # Its releases are tagged by the Renovate App, from the renovate environment.
+      tag_creator_app_ids = [local.renovate_app_id]
+      immutable_releases  = true
     }
     ci = {
       name        = "ci"

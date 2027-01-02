@@ -50,9 +50,10 @@ two tag rulesets, both over every tag:
 - `tag-update-deletion` blocks moving and deleting a tag. Only org admins
   bypass it, whatever `tag_creator_app_ids` holds.
 
-`ci` names `pisati-platform-renovate` (App ID 6490561) as its tag creator: ci's
-release job tags and releases main, at most once a day, as that App, from
-ci's main-only `renovate` environment. A squash merge's
+All four repositories name `pisati-platform-renovate` (App ID 6490561) as
+their tag creator: a repository's releases are tagged by that App, from its
+main-only `renovate` environment. `ci`'s release job does so for main, at
+most once a day. A squash merge's
 message starts as the messages of the commits it squashes
 (`squash_merge_commit_message = "COMMIT_MESSAGES"`), so a
 `Breaking-change:` trailer on any of them reaches main, where that
@@ -120,7 +121,7 @@ drops it without a word. The `pisati-platform-infra` and
 `pisati-platform-renovate` Apps are installed on all repositories, so a new
 one needs nothing by hand. A repo that runs Renovate names its kill
 switch, e.g. `CI_AUTOMERGE`. A repo whose releases its own workflow makes
-sets `tag_creator_app_ids`, as `ci` does.
+sets `tag_creator_app_ids`, as every entry here does.
 
 The apply creates the kill switch with the value `enabled`, so Renovate
 merges its pull requests from its first run. For a repository that must
